@@ -3,23 +3,49 @@
   "services": {
     "frontend": {
       "root": "client/",
-      "installCommand": "npm install --prefix ..",
-      "buildCommand": "npm run build --workspace=@office/client --prefix ..",
-      "outputDirectory": "dist"
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
     },
     "backend": {
-      "root": "server/",
+      "root": ".",
       "framework": "express",
-      "entrypoint": "src/index.ts",
-      "installCommand": "npm install --prefix ..",
-      "buildCommand": "npm run build --workspace=@office/engine --prefix .. && npm run build --workspace=@office/server --prefix .."
+      "entrypoint": "server/src/index.ts"
     }
   },
   "rewrites": [
-    { "source": "/api", "destination": { "service": "backend" } },
-    { "source": "/api/(.*)", "destination": { "service": "backend" } },
-    { "source": "/health", "destination": { "service": "backend" } },
-    { "source": "/health/(.*)", "destination": { "service": "backend" } },
-    { "source": "/(.*)", "destination": { "service": "frontend" } }
+    {
+      "source": "/api",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/health",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/health/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
   ]
 }

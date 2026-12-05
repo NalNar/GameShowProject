@@ -3,6 +3,11 @@ import type { Content } from "./types.js";
 
 const stat = z.enum(["iq", "cha", "cre", "eth", "en", "hap", "hp", "rep", "str"]);
 const stats = z.record(stat, z.number());
+const stateStats = z.object({
+  iq: z.number().min(0).max(100), cha: z.number().min(0).max(100), cre: z.number().min(0).max(100),
+  eth: z.number().min(0).max(100), en: z.number().min(0).max(100), hap: z.number().min(0).max(100),
+  hp: z.number().min(0).max(100), rep: z.number().min(0).max(100), str: z.number().min(0).max(100),
+}).strict();
 export const ChoiceSchema = z.object({
   t: z.string().min(1), o: z.string().min(1), fx: stats.optional(), rel: z.record(z.string(), z.number()).optional(), m: z.number().optional(),
   set: z.string().optional(), later: z.tuple([z.string(), z.number().int().positive()]).optional(), raise: z.number().min(0).max(1).optional(),
@@ -16,7 +21,7 @@ export const EventDefSchema = z.object({
 }).strict();
 export const GameStateSchema = z.object({
   c: z.string(), seed: z.string(), rs: z.number().int(), wk: z.number().int().min(0), wr: z.number().int().min(0),
-  st: z.record(stat, z.number().min(0).max(100)), rel: z.record(z.string(), z.number().min(0).max(100)),
+  st: stateStats, rel: z.record(z.string(), z.number().min(0).max(100)),
   money: z.number(), sal: z.number().positive(), lv: z.number().int().min(0).max(7), title: z.string(), dept: z.enum(["mgmt", "sales", "office", "acct"]), branch: z.string(),
   fl: z.record(z.string(), z.literal(1)).default({}), seen: z.record(z.string(), z.number()).default({}), q: z.array(z.tuple([z.string(), z.number(), z.string()])),
   led: z.array(z.object({ wk: z.number(), l: z.string(), a: z.number() })), career: z.array(z.object({ wk: z.number(), t: z.string() })),

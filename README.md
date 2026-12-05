@@ -53,12 +53,38 @@ npm run build
 
 The existing engine suite includes content validation, deterministic behaviour, engine rules, long-run simulations, and a differential parity check against `legacy/office-life-sim.html`. Dependency installation could not be completed in the build environment (packages were not available in the local npm cache), so tests and full TypeScript builds have not yet been executed here. Run these commands after `npm install` in a network-enabled environment.
 
-## Deployment
+## Deployment: one Vercel project with Vercel Services
 
-- Client: deploy `client` to Vercel; set `VITE_API_URL` to the public Render API origin.
-- API: deploy `server` to Render; set `MONGODB_URI`, `JWT_SECRET`, `CLIENT_ORIGIN`, `NODE_ENV=production`, and `PORT` (Render supplies `PORT`).
-- Set `CLIENT_ORIGIN` to the exact Vercel origin. Production guest saves use a Secure, HttpOnly, SameSite=None cookie for the cross-origin client/API deployment.
-- Configure the MongoDB Atlas network allowlist for the Render service.
+The root `vercel.json` defines two services deployed together under one Vercel project and one domain:
+- `frontend`: Vite + React, rooted at `client/`.
+- `backend`: Express + TypeScript, rooted at the repository root (`.`) with `server/src/index.ts` as its entrypoint. The backend service deliberately uses the repository root because the server imports the shared `@office/engine` npm workspace package from `packages/engine/`.
+
+Routing is defined in the root configuration:
+- `/api` and `/api/*` route to the backend.
+- `/health` and `/health/*` route to the backend.
+- All other paths route to the frontend. The frontend service has its own SPA fallback to `/index.html`.
+
+The root `package.json` has a `prepare` script that builds `@office/engine` after the workspace dependencies are installed. This ensures its `dist/` entrypoint exists when the Express service bundles the server.
+
+### Vercel project settings
+
+1. Use the Git repository `NalNar/GameShowProject`.
+2. Set the Vercel project's **Root Directory** to the repository root (`./` or blank). Do not set it to `server/` or `client/`.
+3. Set **Framework Preset** to **Services** in the Vercel project settings. Services is in Beta and requires both this setting and the root `vercel.json` `services` block.
+4. Do not enter the old Render build/start commands. The Services configuration defines each service and the root workspace install prepares the shared engine.
+5. Add these environment variables to the Vercel project for Production and Preview:
+   - `MONGODB_URI`: MongoDB Atlas connection string.
+   - `JWT_SECRET`: random secret of at least 32 characters.
+   - `NODE_ENV`: `production`.
+   - `CLIENT_ORIGIN`: optional comma-separated trusted external origins. Same-origin frontend requests are allowed without this variable.
+6. `VITE_API_URL` is not required. The frontend calls relative `/api/*` paths on the shared Vercel domain.
+7. Deploy after merging the Vercel Services configuration. Test `/health`, then `/health/db`, then start a guest career and reload it.
+
+### Serverless backend
+
+`server/src/index.ts` exports the Express app rather than opening a permanent listener. MongoDB connects lazily on the first API/database-health request and the Mongoose connection is reused across warm serverless invocations. `server/src/dev.ts` remains the local development entrypoint.
+
+MongoDB Atlas remains the persistent database; Vercel Services host the frontend and backend, not the database itself.
 
 
 ## Scope still to complete before calling this production-ready

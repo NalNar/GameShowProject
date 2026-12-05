@@ -108,7 +108,6 @@ Automated engine tests were added in `packages/engine/test/systems.test.ts`. Dep
 The previous expanded build referenced new `EngineError` codes that were missing from the engine's error-code union. That caused the TypeScript engine build to stop, which in turn prevented the API from launching. Those codes are now declared and the engine gameplay modules have passed a direct TypeScript check.
 
 If the browser opens but the employee roster or game does not load:
-
 1. Open `http://localhost:4000/health`. It should return `{ "status": "ok", "service": "office-life-api" }`.
 2. If the API is not reachable, make sure Docker MongoDB is running (`npm run db:up`) and both services were started with `npm run dev`.
 3. Check the terminal labelled API for database connection or TypeScript errors.

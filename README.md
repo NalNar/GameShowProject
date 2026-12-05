@@ -60,9 +60,6 @@ The existing engine suite includes content validation, deterministic behaviour, 
 - Set `CLIENT_ORIGIN` to the exact Vercel origin. Production guest saves use a Secure, HttpOnly, SameSite=None cookie for the cross-origin client/API deployment.
 - Configure the MongoDB Atlas network allowlist for the Render service.
 
-## Licensed artwork
-
-Artwork is intentionally represented by branded placeholders. Replace files under `client/public/assets/` and update `client/src/assets/manifest.ts` when approved assets are supplied. The character portrait component currently falls back to initials and does not depend on remote image URLs.
 
 ## Scope still to complete before calling this production-ready
 

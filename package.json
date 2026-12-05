@@ -1,0 +1,19 @@
+{
+  "name": "office-life-simulator",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "db:up": "docker compose up -d mongo",
+    "db:down": "docker compose down",
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "npm run build -w @office/engine && npm run dev -w @office/server",
+    "dev:client": "npm run dev -w @office/client",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present"
+  }
+}

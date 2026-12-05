@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Office: Corporate Life Simulator</title>
+<style>
+:root{--blue:#1F4E79;--btn:#1F4E79;--paper:#F7F6F1;--grey:#E7E5DF;--yel:#E8C75A;--bad:#B94B43;--good:#2f7d4f;--tx:#282828;--card:#fff;--line:#d6d3ca;--mut:#6a6a64;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--blue:#8fbbe3;--btn:#2b6aa3;--paper:#121c26;--grey:#24323f;--bad:#e88b82;--good:#6cc08b;--tx:#ecebe6;--card:#192633;--line:#2c3d4d;--mut:#9aa7b2}}
+:root[data-theme="dark"]{--blue:#8fbbe3;--btn:#2b6aa3;--paper:#121c26;--grey:#24323f;--bad:#e88b82;--good:#6cc08b;--tx:#ecebe6;--card:#192633;--line:#2c3d4d;--mut:#9aa7b2}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--tx);font:16px/1.5 Arial,Helvetica,sans-serif}
+#app{max-width:560px;margin:0 auto;padding:12px}
+h1,h2{margin:.3em 0;color:var(--blue);line-height:1.2}h1{font-size:26px}h2{font-size:21px}p{margin:.4em 0}
+.mut{color:var(--mut);font-size:14px}.sign{background:#1F4E79;color:#fff;padding:18px 16px 14px;border-bottom:6px solid #E8C75A;border-radius:6px}
+.sign b{display:block;font-size:30px;letter-spacing:.5px}.sign span{font-size:14px;opacity:.9}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0;animation:f .25s}
+@keyframes f{from{opacity:0;transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.btn{display:block;width:100%;text-align:left;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:8px;font:inherit;margin:7px 0;cursor:pointer}
+.btn:hover,.btn:focus-visible{border-color:var(--btn);outline:2px solid var(--btn)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.pri{background:var(--btn);color:#fff;text-align:center;border-color:var(--btn);font-weight:bold}
+.row{display:flex;gap:12px;align-items:center}.row>div{flex:1;min-width:0}
+.pt{width:46px;height:46px;border-radius:50%;background:var(--btn);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;flex:none;object-fit:cover}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}.g small{display:flex;justify-content:space-between;font-size:13px}
+.bar{height:8px;background:var(--grey);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--btn)}.bar.neg i{background:var(--bad)}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;padding:9px 4px;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:8px;font:inherit;cursor:pointer}
+.tabs .on{background:var(--btn);color:#fff;border-color:var(--btn)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:1px 9px;margin:2px;font-size:13px}.up{color:var(--good);border-color:var(--good)}.dn{color:var(--bad);border-color:var(--bad)}
+.ln{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.seed{display:flex;gap:8px;align-items:center;margin:8px 0}.seed input{flex:1;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
+</style></head><body><div id="app"></div>
+<script>
+/* ================= DATA ================= */
+const K=['iq','cha','cre','eth','en','hap','hp','rep','str'];
+const L={hap:'Happiness',hp:'Health',iq:'Intelligence',cha:'Charisma',cre:'Creativity',eth:'Work ethic',en:'Energy',rep:'Reputation',str:'Stress'};
+const CATN={prank:'Workplace prank',party:'Office party',sales:'Sales competition',romance:'Office romance',gossip:'Workplace gossip',biz:'Business opportunity',career:'Career',money:'Personal expense',family:'Family',chaos:'Workplace chaos'};
+const LADDER=['Intern','Receptionist','Sales Representative','Senior Sales Representative','Assistant Regional Manager','Regional Manager','Branch Manager','Corporate Executive'];
+const PORTRAIT={}; // id -> data: URI of a licensed portrait (remote images are blocked on published pages)
+// s order: iq,cha,cre,eth,en,hap,hp,rep,str
+const C=[
+{id:'michael',n:'Michael Scott',t:'Regional Manager',d:'mgmt',lv:5,sal:68000,age:45,s:[45,70,60,40,75,70,65,55,45],r:{stanley:30,oscar:30,angela:40,pam:65,ryan:65},l:{party:1.8,prank:1.2},b:'Desperate to be loved and convinced he’s a natural leader. Big heart, bigger blind spots.'},
+{id:'jim',n:'Jim Halpert',t:'Sales Representative',d:'sales',lv:2,sal:42000,age:27,s:[65,75,70,45,65,70,70,60,30],r:{pam:75,dwight:35,michael:55},l:{prank:2},b:'Quick-witted and quietly bored. Better at the job than he lets on.'},
+{id:'dwight',n:'Dwight Schrute',t:'Sales Representative',d:'sales',lv:2,sal:45000,age:33,s:[60,40,50,90,85,55,85,50,60],r:{jim:30,angela:70,michael:65,pam:40},l:{sales:2,prank:1.5},b:'Relentless, loyal and intensely competitive. Wants the manager’s chair.'},
+{id:'pam',n:'Pam Beesly',t:'Receptionist',d:'office',lv:1,sal:32000,age:27,s:[55,65,85,60,60,65,65,60,35],r:{jim:75,michael:55,angela:35,kelly:60},l:{party:1.3,romance:1.5},b:'Warm, observant and artistic. Sees everything from the front desk.'},
+{id:'stanley',n:'Stanley Hudson',t:'Sales Representative',d:'sales',lv:3,sal:52000,age:58,s:[60,35,30,50,40,40,45,55,55],r:{michael:35,jim:50,dwight:40},l:{sales:.6},b:'A veteran counting the days. Does the minimum, and does it well.'},
+{id:'ryan',n:'Ryan Howard',t:'Temp',d:'office',lv:0,sal:28000,age:23,s:[75,60,65,45,70,60,70,40,40],r:{kelly:75,michael:60,dwight:35,jim:40},l:{biz:2},b:'Ambitious, polished and sure he’s headed somewhere bigger.'},
+{id:'angela',n:'Angela Martin',t:'Senior Accountant',d:'acct',lv:3,sal:54000,age:30,s:[65,25,40,80,60,40,60,55,70],r:{dwight:70,oscar:35,kevin:40,pam:35,kelly:35},l:{party:2},b:'Exacting, judgmental and organized. Her standards are not negotiable.'},
+{id:'kevin',n:'Kevin Malone',t:'Accountant',d:'acct',lv:2,sal:44000,age:32,s:[30,50,35,35,65,70,55,50,25],r:{oscar:35,angela:40,michael:60,jim:55},l:{party:1.5},b:'Easygoing and endlessly cheerful. Numbers are a work in progress.'},
+{id:'oscar',n:'Oscar Martinez',t:'Accountant',d:'acct',lv:2,sal:52000,age:31,s:[85,45,55,70,55,55,60,65,50],r:{angela:35,michael:30,kevin:40},l:{chaos:1.2},b:'Sharp, principled and tired of being the smartest person in the room.'},
+{id:'kelly',n:'Kelly Kapoor',t:'Customer Service Representative',d:'office',lv:1,sal:36000,age:27,s:[45,80,60,35,85,70,65,45,40],r:{ryan:75,angela:35,pam:60},l:{romance:2,gossip:2},b:'Fast-talking and fully plugged in. Knows every rumor by lunchtime.'}];
+const E=[
+{id:'jelly_stapler',title:'The Jelly Incident',cat:'prank',w:3,cd:30,not:['jim','dwight'],desc:'Someone has set a stapler inside a block of gelatin. Dwight is furious and has started questioning everyone in the office.',ch:[
+{t:'Help Jim pull another prank',fx:{cha:3,rep:-2,hap:3},rel:{jim:6,dwight:-6},set:'pranked',o:'The sequel is even better than the original. Dwight is now keeping a notebook.'},
+{t:'Tell Dwight who did it',fx:{rep:1,str:2},rel:{dwight:6,jim:-6},o:'Dwight thanks you with a stiff nod. Jim doesn’t look up from his monitor all afternoon.'},
+{t:'Pretend you know nothing',fx:{str:3},o:'Your poker face holds. Your pulse does not.'},
+{t:'Try to resolve it',fx:{cre:2,rep:3,str:4,en:-4},rel:{dwight:2,jim:2},o:'You broker a truce that lasts until lunch.'}]},
+{id:'prank_back',title:'Payback',cat:'prank',w:2.5,cd:60,flag:'pranked',no:'paid',desc:'Your desk looks perfectly normal. That’s what worries you. Something in the drawer is ticking.',ch:[
+{t:'Laugh it off',fx:{cha:3,hap:2,rep:1},set:'paid',o:'Your reaction is gracious, which somehow annoys everyone more.'},
+{t:'Plan a bigger prank',fx:{cre:3,str:3,en:-5},rel:{dwight:-4},set:'paid',o:'The war escalates. Productivity drops across the entire floor.'},
+{t:'File a complaint',fx:{rep:-2,str:-2},set:'paid',o:'Your complaint is logged and instantly forgotten, but people stop leaving things in your drawer.'}]},
+{id:'fire_drill',title:'Fire Drill',cat:'chaos',w:2,cd:20,desc:'The alarm sounds. Nobody is sure it’s a drill, and one person in the building is certain it’s not.',ch:[
+{t:'Take charge and lead everyone out',fx:{rep:3,cha:1,en:-3},o:'You get a clean evacuation. People remember.'},
+{t:'Grab snacks and go',fx:{hap:3,rep:-1},o:'The vending machine contents travel better than expected.'},
+{t:'Stay at your desk',fx:{rep:-3,str:2},o:'You’re escorted out. Politely, then not so politely.'}]},
+{id:'sales_contest',title:'Regional Sales Contest',cat:'sales',w:2.5,cd:35,dept:['sales','mgmt'],desc:'Corporate announces a sales contest. The prize is a bonus and a plaque nobody asked for.',ch:[
+{t:'Work nights and weekends',fx:{eth:2,en:-9,str:6,rep:3},m:350,o:'You land two big accounts. The plaque is hideous. The bonus is real.'},
+{t:'Team up with a rival',fx:{cha:3,rep:2},m:150,rel:{dwight:4,jim:4},o:'Splitting the commission feels like losing and winning at once.'},
+{t:'Sit this one out',fx:{hap:2,rep:-2},o:'You get an unexpectedly relaxed month.'}]},
+{id:'party_committee',title:'Party Planning Committee',cat:'party',w:2.5,cd:25,desc:'The party committee wants your vote on a theme. Angela has a binder, and she is holding it like a weapon.',ch:[
+{t:'Back Angela’s binder',fx:{hap:-1,rep:1},rel:{angela:6,kelly:-2},o:'The party is orderly, tasteful and a little tense.'},
+{t:'Pitch something fun',fx:{cre:3,hap:3},rel:{angela:-5,kelly:4},o:'Your idea wins by one vote. Angela writes your name down.'},
+{t:'Volunteer to host',fx:{rep:2,en:-5},m:-60,rel:{angela:3},o:'You spend your own money on streamers. Everyone has a good time.'}]},
+{id:'conf_meeting',title:'Emergency Meeting',cat:'chaos',w:3,cd:12,not:['michael'],desc:'Michael calls everyone into the conference room. The agenda is a surprise to the attendees, and to Michael.',ch:[
+{t:'Take careful notes',fx:{iq:1,rep:2,hap:-2},rel:{michael:2},o:'You are the only person who knows what was decided. It was nothing.'},
+{t:'Suggest wrapping up early',fx:{cha:2,rep:-1,hap:2},rel:{michael:-2},o:'Half the room cheers. Michael pretends he planned a short meeting.'},
+{t:'Daydream through it',fx:{str:-4,hap:2,rep:-1},o:'It was a restful hour.'}]},
+{id:'car_trouble',title:'Strange Noise',cat:'money',w:2,cd:30,desc:'Your car makes a noise it has never made before. The mechanic makes a face.',ch:[
+{t:'Fix it properly',m:-620,fx:{str:2},o:'Expensive, but the noise is gone.'},
+{t:'Patch it cheaply',m:-180,set:'shaky',later:['breakdown',8],o:'The noise is quieter. That feels like progress.'},
+{t:'Take the bus for a while',fx:{en:-4,hap:-3},o:'Public transit builds character, apparently.'}]},
+{id:'breakdown',title:'Roadside',cat:'money',w:0,cd:99,desc:'The cheap patch fails on the highway, in the rain, ten minutes before a client meeting.',ch:[
+{t:'Pay for the tow and repair',m:-480,fx:{str:5,rep:-1},o:'You make the meeting forty minutes late and slightly damp.'}]},
+{id:'family_visit',title:'Family Weekend',cat:'family',w:2,cd:30,desc:'A relative announces a visit. Their schedule is flexible. Yours is not.',ch:[
+{t:'Host them properly',m:-120,fx:{hap:5,en:-6},o:'It’s loud, warm and exhausting.'},
+{t:'Visit briefly',fx:{hap:1,str:1},o:'Lunch goes fine. Everyone understands.'},
+{t:'Cancel and apologize',fx:{hap:-4,str:-2},o:'You’re off the hook. The guilt is not.'}]},
+{id:'coffee',title:'An Invitation',cat:'romance',w:2,cd:30,desc:'{who} lingers at your desk and asks if you want to get coffee. This is not about the coffee.',ch:[
+{t:'Say yes',fx:{hap:4,str:-3,rep:-1},rel:{$:10},set:'romance',o:'Coffee turns into dinner. People notice.'},
+{t:'Keep it professional',fx:{rep:2,hap:-1},rel:{$:-2},o:'The moment passes. So does the coffee.'},
+{t:'Suggest the whole office goes',fx:{cha:2,hap:1},rel:{$:3},o:'Seven people show up. The conversation is fine.'}]},
+{id:'layoffs',title:'Restructuring Rumors',cat:'career',w:2,cd:50,min:{},desc:'A leaked memo mentions restructuring. Everyone suddenly discovers how much work they have.',ch:[
+{t:'Update your résumé quietly',fx:{str:4,hap:-2},set:'looking',o:'You’re prepared. You’re also a little paranoid.'},
+{t:'Volunteer to transfer to Stamford',fx:{str:2,rep:3},br:'Stamford',o:'You pack up. A new branch, a new coffee machine.'},
+{t:'Outwork everyone',fx:{eth:2,en:-8,str:6,rep:3},o:'Management notices. So do your coworkers.'}]},
+{id:'promo_offer',title:'A Chance at the Next Level',cat:'career',w:4,cd:40,promo:1,min:{rep:55,eth:45},wr:24,desc:'Your manager pulls you aside. There’s an opening, and your name came up.',ch:[
+{t:'Accept the promotion',promote:1,raise:.12,fx:{str:5,rep:2,hap:4},o:'You’re promoted. The raise is real, and so is the extra work.'},
+{t:'Negotiate for more',need:{cha:55},promote:1,raise:.2,fx:{str:6,rep:1,cha:1},o:'You hold your nerve and the number goes up.'},
+{t:'Decline politely',fx:{hap:2,rep:-1},o:'You prefer the job you know. Some people will never understand.'}]},
+{id:'help_colleague',title:'Buried in Work',cat:'chaos',w:2.5,cd:20,desc:'{who} is buried under a deadline and asks for help. You have your own deadline.',ch:[
+{t:'Pitch in',fx:{en:-6,rep:2,hap:1},rel:{$:8},later:['favor',10],o:'You work through lunch. {who} won’t forget it.'},
+{t:'Offer advice only',fx:{hap:1},rel:{$:2},o:'It helps a little.'},
+{t:'Say you’re too busy',fx:{en:2,rep:-1},rel:{$:-4},o:'You get your own work done. The silence afterward is long.'}]},
+{id:'favor',title:'A Good Word',cat:'career',w:0,cd:0,desc:'{who} spoke up for you in a budget meeting. It was noticed.',ch:[
+{t:'Send a thank-you note',fx:{rep:3,hap:3},rel:{$:5},o:'It’s a small gesture that lands well.'},
+{t:'Ask about a raise',raise:.05,fx:{rep:2,str:2},o:'The timing works. You get a modest bump.'}]},
+{id:'side_business',title:'The Side Business',cat:'biz',w:2,cd:60,no:'invested',min:{cre:55},desc:'A friend pitches custom desk accessories for offices and needs a $1,500 investment.',ch:[
+{t:'Invest $1,500',m:-1500,set:'invested',later:['side_payoff',16],fx:{str:2,cre:2},o:'You’re in. Weekends will never be the same.'},
+{t:'Contribute time instead',fx:{en:-5,cre:2},m:200,o:'Your effort earns a small share.'},
+{t:'Pass',fx:{hap:-1},o:'It probably wouldn’t have worked anyway.'}]},
+{id:'side_payoff',title:'Break-even',cat:'biz',w:0,cd:0,desc:'The side business finally pays out. It’s modest, but it’s yours.',ch:[
+{t:'Reinvest it',fx:{cre:2,rep:1},m:600,o:'The business grows slowly.'},
+{t:'Pocket the profit',m:2600,fx:{hap:5},o:'Your first real payout. It’s nice.'}]},
+{id:'bonus',title:'Quarterly Bonus',cat:'money',w:2,cd:25,min:{rep:50},desc:'A bonus lands in your account. It’s smaller than the memo implied.',ch:[
+{t:'Save it',m:600,fx:{str:-2},o:'Responsible, if not exciting.'},
+{t:'Treat yourself',m:150,fx:{hap:6},o:'You buy something unnecessary and wonderful.'}]},
+{id:'gossip',title:'Break Room Rumor',cat:'gossip',w:2.5,cd:20,desc:'Word in the break room is that {who} was seen leaving the manager’s office with a folder.',ch:[
+{t:'Spread it',fx:{hap:2,cha:1,rep:-2},rel:{$:-4},o:'The story gets bigger every time. It’s fun until it comes back.'},
+{t:'Ignore it',fx:{rep:1},o:'Rumors die when nobody carries them.'},
+{t:'Investigate',fx:{iq:1,str:2},rel:{$:-1},o:'It’s boring. It was a folder of vending machine receipts.'}]},
+{id:'warehouse',title:'Short Delivery',cat:'chaos',w:2,cd:20,desc:'A delivery is short. Down in the warehouse, the crew has opinions about the paperwork.',ch:[
+{t:'Fix the paperwork yourself',fx:{eth:2,en:-3,rep:2},o:'The warehouse crew respects someone who shows up.'},
+{t:'Blame the system',fx:{rep:-2,hap:1},o:'The system takes it well.'}]}];
+/* ================= ENGINE ================= */
+const clamp=v=>Math.max(0,Math.min(100,v));
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h|0};
+function rand(S){S.rs=(S.rs+0x6D2B79F5)|0;let t=Math.imul(S.rs^S.rs>>>15,1|S.rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+function validate(e){const bad=!e.id||!e.title||!e.cat||!e.desc||!e.ch?.length||typeof e.w!=='number'||e.ch.some(c=>!c.t||!c.o);if(bad)console.warn('Invalid event',e.id)}
+E.forEach(validate);
+const def=id=>E.find(e=>e.id==id),cdef=id=>C.find(c=>c.id==id);
+function newGame(id,seed){const c=cdef(id),st={},rel={};K.forEach((k,i)=>st[k]=c.s[i]);C.forEach(o=>{if(o.id!=id)rel[o.id]=c.r[o.id]??50});
+const S={c:id,seed,rs:hash(seed),wk:0,wr:0,st,rel,money:Math.round(c.sal/12),sal:c.sal,lv:c.lv,title:c.t,dept:c.d,branch:'Scranton',fl:{},seen:{},q:[],led:[],career:[{wk:0,t:'Started as '+c.t+' in Scranton'}],ev:null,out:null,over:null,inc:0};S.ev=nextEvent(S);return S}
+function ok(e,S){if(e.not?.includes(S.c)||(e.dept&&!e.dept.includes(S.dept)))return 0;
+for(const k in e.min)if(S.st[k]<e.min[k])return 0;if(e.flag&&!S.fl[e.flag])return 0;if(e.no&&S.fl[e.no])return 0;
+if(e.wr&&S.wr<e.wr)return 0;if(e.promo&&S.lv>=7)return 0;if(S.seen[e.id]!=null&&S.wk-S.seen[e.id]<e.cd)return 0;return 1}
+function nextEvent(S){let e,who;const qi=S.q.findIndex(x=>x[1]<=S.wk);
+if(qi>=0){const x=S.q.splice(qi,1)[0];e=def(x[0]);who=x[2]}
+else{if(rand(S)<.1)return null;const like=cdef(S.c).l;const pool=E.map(x=>[x,ok(x,S)?x.w*(like[x.cat]||1):0]).filter(p=>p[1]>0);
+const tot=pool.reduce((a,p)=>a+p[1],0);if(!tot)return null;let r=rand(S)*tot;e=(pool.find(p=>(r-=p[1])<0)||pool[0])[0]}
+const ppl=C.filter(x=>x.id!=S.c);return{id:e.id,who:who||ppl[Math.floor(rand(S)*ppl.length)].id}}
+function pay(S,a,l){S.money+=a;S.led.unshift({wk:S.wk,l,a});S.led.length=Math.min(S.led.length,80)}
+function bump(S,fx){for(const k in fx)S.st[k]=clamp(S.st[k]+fx[k])}
+function promote(S){if(S.lv>=7)return;S.lv++;S.title=LADDER[S.lv];S.wr=0;if(S.lv>=4)S.dept='mgmt';S.career.push({wk:S.wk,t:'Promoted to '+S.title})}
+function choose(S,i){const ch=def(S.ev.id).ch[i],who=S.ev.who,d=[];
+for(const k in ch.fx){S.st[k]=clamp(S.st[k]+ch.fx[k]);d.push([L[k],ch.fx[k],k=='str'])}
+for(const k in ch.rel){const t=k=='$'?who:k;S.rel[t]=clamp(S.rel[t]+ch.rel[k]);d.push([cdef(t).n.split(' ')[0]+' relationship',ch.rel[k]])}
+if(ch.m){pay(S,ch.m,def(S.ev.id).title);d.push(['Money',ch.m])}
+if(ch.set)S.fl[ch.set]=1;if(ch.later)S.q.push([ch.later[0],S.wk+ch.later[1],who]);
+if(ch.raise){S.sal=Math.round(S.sal*(1+ch.raise)/100)*100;S.career.push({wk:S.wk,t:'Salary raised to '+money(S.sal)})}
+if(ch.promote)promote(S);if(ch.br){S.branch=ch.br;S.career.push({wk:S.wk,t:'Transferred to '+ch.br})}
+S.seen[S.ev.id]=S.wk;S.out={o:ch.o.replace('{who}',cdef(who).n.split(' ')[0]),d};S.ev=null}
+function advance(S){S.wk++;S.wr++;S.out=null;const net=Math.round(S.sal/52*.78);pay(S,net,'Paycheck');S.inc+=net;
+[['Rent',250],['Food',80],['Transportation',45]].forEach(x=>pay(S,-x[1],x[0]));
+if(S.money<0)pay(S,Math.round(S.money*.004),'Interest on debt');
+bump(S,{en:5,str:-2,hap:S.st.str>75?-2:0});
+if(S.st.rep<12)S.over='fired';
+else if(S.st.rep<30&&S.lv>0&&S.wr>12){S.lv--;S.title=LADDER[S.lv];S.wr=0;S.sal=Math.round(S.sal*.9/100)*100;bump(S,{rep:10,hap:-8});S.career.push({wk:S.wk,t:'Demoted to '+S.title})}
+if(S.wk>=520&&!S.over)S.over='retired';if(!S.over)S.ev=nextEvent(S)}
+window.OfficeEngine={rand,newGame,advance,choose,E,C};
+/* ================= UI ================= */
+const $=s=>document.querySelector(s);let S=null,tab='desk',rc=0;
+const money=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const ini=c=>PORTRAIT[c.id]?`<img class="pt" src="${PORTRAIT[c.id]}" alt="">`:`<span class="pt" aria-hidden="true">${c.n.split(' ').map(w=>w[0]).join('')}</span>`;
+const bar=(k,v)=>`<div><small><span>${L[k]}</span><span>${Math.round(v)}</span></small><div class="bar ${k=='str'?'neg':''}"><i style="width:${v}%"></i></div></div>`;
+const date=wk=>new Date(2005,0,3+wk*7).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const chips=d=>d.map(x=>`<span class="chip ${(x[1]>0)!==!!x[2]?'up':'dn'}">${x[1]>0?'+':'−'}${x[0]=='Money'?'$'+Math.abs(x[1]):Math.abs(x[1])} ${x[0]=='Money'?'':x[0]}</span>`).join('');
+const rl=v=>v>=75?'Close friend':v>=55?'Friendly':v>=40?'Neutral':v>=25?'Strained':'Rival';
+function save(){try{localStorage.setItem('dm-save',JSON.stringify(S))}catch(e){}}
+function resume(){try{S=JSON.parse(localStorage.getItem('dm-save'));tab='desk';render()}catch(e){}}
+function start(id){S=newGame(id,($('#seed').value||'scranton').trim());tab='desk';render()}
+function pick(i){choose(S,i);render()}function next(){advance(S);render()}
+function setTab(t){tab=t;rc=0;render()}function again(){S=null;render()}
+function resign(){if(!rc){rc=1;render();return}S.over='resigned';S.career.push({wk:S.wk,t:'Resigned from '+S.title});render()}
+function render(){if(!S)return renderSelect();save();if(S.over)return renderEnd();const c=cdef(S.c);
+let body='';
+if(tab=='desk'){if(S.out)body=`<div class="card"><h2>Outcome</h2><p>${S.out.o}</p><p>${chips(S.out.d)}</p></div><button class="btn pri" onclick="next()">Advance one week</button>`;
+else if(S.ev){const e=def(S.ev.id),f=t=>t.replace('{who}',cdef(S.ev.who).n.split(' ')[0]);
+body=`<div class="card"><h2>${e.title}</h2><p class="mut">${CATN[e.cat]}</p><p>${f(e.desc)}</p></div>`+e.ch.map((h,i)=>{const bad=h.need&&Object.keys(h.need).some(k=>S.st[k]<h.need[k]);return`<button class="btn" ${bad?'disabled':''} onclick="pick(${i})">${h.t}${bad?` <span class="mut">(needs ${L[Object.keys(h.need)[0]]} ${Object.values(h.need)[0]})</span>`:''}</button>`}).join('');}
+else body=`<div class="card"><h2>A quiet week</h2><p>Nothing goes wrong. You file some reports and refill the coffee.</p></div><button class="btn pri" onclick="next()">Advance one week</button>`}
+if(tab=='people')body=C.filter(o=>o.id!=S.c).map(o=>`<div class="card row">${ini(o)}<div><b>${o.n}</b> <span class="mut">${o.t}</span><div class="bar"><i style="width:${S.rel[o.id]}%"></i></div><small class="mut">${rl(S.rel[o.id])} (${S.rel[o.id]})</small></div></div>`).join('');
+if(tab=='money'){const sv=Math.max(0,S.money),db=Math.max(0,-S.money);body=`<div class="card"><h2>${money(S.money)}</h2><p class="mut">Net worth</p>
+<div class="ln"><span>Savings</span><b>${money(sv)}</b></div><div class="ln"><span>Debt</span><b>${money(db)}</b></div><div class="ln"><span>Weekly take-home</span><b>${money(S.sal/52*.78)}</b></div><div class="ln"><span>Weekly expenses (rent, food, transportation)</span><b>${money(375)}</b></div><div class="ln"><span>Total income to date</span><b>${money(S.inc)}</b></div></div>
+<div class="card"><b>Recent transactions</b>${S.led.slice(0,12).map(x=>`<div class="ln"><span>Wk ${x.wk} · ${x.l}</span><span style="color:var(--${x.a<0?'bad':'good'})">${money(x.a)}</span></div>`).join('')||'<p class="mut">No transactions yet.</p>'}</div>`}
+if(tab=='career')body=`<div class="card"><h2>${S.title}</h2><p class="mut">${S.branch} branch · ${money(S.sal)} a year · ${S.wr} weeks in role</p></div><div class="card"><b>Career history</b>${S.career.slice().reverse().map(x=>`<div class="ln"><span>${x.t}</span><span class="mut">${date(x.wk)}</span></div>`).join('')}</div><button class="btn" onclick="resign()">${rc?'Confirm resignation (ends this game)':'Resign'}</button>`;
+$('#app').innerHTML=`<div class="card row">${ini(c)}<div><b>${c.n}</b><div>${S.title}</div><div class="mut">Age ${c.age+Math.floor(S.wk/52)} · ${date(S.wk)}</div></div><b>${money(S.money)}</b></div>
+<div class="card g">${['hap','hp','iq','cha','rep','en','str'].map(k=>bar(k,S.st[k])).join('')}</div>
+<div class="tabs">${[['desk','Desk'],['people','People'],['money','Money'],['career','Career']].map(t=>`<button class="${tab==t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('')}</div>${body}`}
+function renderSelect(){let has=0;try{has=!!localStorage.getItem('dm-save')}catch(e){}
+$('#app').innerHTML=`<div class="sign"><b>Dunder Mifflin</b><span>Paper Company, Inc. · Scranton Branch</span></div><h1>Choose your desk</h1><p class="mut">Each person starts with a different job, paycheck and set of office relationships.</p>
+<label class="seed">Random seed<input id="seed" value="scranton" aria-label="Random seed"></label>${has?'<button class="btn pri" onclick="resume()">Continue saved game</button>':''}
+${C.map(c=>`<button class="btn" onclick="start('${c.id}')"><span class="row">${ini(c)}<span><b>${c.n}</b><br><span class="mut">${c.t} · ${money(c.sal)} a year</span></span></span><p>${c.b}</p>${['cha','iq','eth','cre'].map(k=>`<span class="chip">${L[k]} ${c.s[K.indexOf(k)]}</span>`).join('')}</button>`).join('')}`}
+function renderEnd(){const why={fired:'You were let go after your reputation collapsed.',resigned:'You walked out on your own terms.',retired:'Ten years at the branch. The cameras are packing up.'}[S.over];
+$('#app').innerHTML=`<div class="sign"><b>That’s a wrap</b><span>${cdef(S.c).n} · ${date(S.wk)}</span></div><div class="card"><h2>${why}</h2><p>Final title: ${S.title}. Net worth: ${money(S.money)}.</p></div><div class="card"><b>Career history</b>${S.career.map(x=>`<div class="ln"><span>${x.t}</span><span class="mut">${date(x.wk)}</span></div>`).join('')}</div><button class="btn pri" onclick="again()">Play again</button>`}
+render();
+</script></body></html>

@@ -1,0 +1,16 @@
+{
+  "name": "The Office — Corporate Life Simulator",
+  "short_name": "Office Life",
+  "description": "A workplace life simulator set in Scranton.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -5,17 +5,14 @@
       "root": "client/",
       "installCommand": "npm install --prefix ..",
       "buildCommand": "npm run build --workspace=@office/client --prefix ..",
-      "outputDirectory": "dist",
-      "rewrites": [
-        { "source": "/(.*)", "destination": "/index.html" }
-      ]
+      "outputDirectory": "dist"
     },
     "backend": {
-      "root": ".",
+      "root": "server/",
       "framework": "express",
-      "entrypoint": "server/src/index.ts",
-      "installCommand": "npm install",
-      "buildCommand": "npm run build -w @office/engine && npm run build -w @office/server"
+      "entrypoint": "src/index.ts",
+      "installCommand": "npm install --prefix ..",
+      "buildCommand": "npm run build --workspace=@office/engine --prefix .. && npm run build --workspace=@office/server --prefix .."
     }
   },
   "rewrites": [

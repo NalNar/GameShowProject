@@ -20,7 +20,7 @@ app.set('trust proxy', 1);
 
 const allowedClientOrigins = (process.env.CLIENT_ORIGIN || '')
   .split(',')
-  .map(origin => origin.trim().replace(/\\/+$/, ''))
+  .map(origin => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(helmet());
@@ -40,7 +40,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     return res.status(403).json({ error: 'Request origin is not allowed.' });
   }
 
-  const normalizedOrigin = origin.replace(/\\/+$/, '');
+  const normalizedOrigin = origin.replace(/\/+$/, '');
   const forwardedHost = req.header('x-forwarded-host') || req.header('host') || '';
   const requestHost = forwardedHost.split(',')[0]!.trim().toLowerCase();
   const sameOrigin = originUrl.host.toLowerCase() === requestHost;

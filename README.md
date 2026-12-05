@@ -55,34 +55,36 @@ The existing engine suite includes content validation, deterministic behaviour, 
 
 ## Deployment: one Vercel project with Vercel Services
 
-The root `vercel.json` defines two services that deploy together under one Vercel project and one domain:
+The root `vercel.json` defines two services deployed together under one Vercel project and one domain:
 - `frontend`: Vite + React, rooted at `client/`.
-- `backend`: Express + TypeScript, rooted at `server/`. The backend imports the shared `@office/engine` workspace package; its install/build commands run from the monorepo root.
+- `backend`: Express + TypeScript, rooted at the repository root (`.`) with `server/src/index.ts` as its entrypoint. The backend service deliberately uses the repository root because the server imports the shared `@office/engine` npm workspace package from `packages/engine/`.
 
-Routing is defined at the top level:
+Routing is defined in the root configuration:
 - `/api` and `/api/*` route to the backend.
 - `/health` and `/health/*` route to the backend.
-- All other paths route to the frontend. The Vite service serves its built SPA entrypoint.
+- All other paths route to the frontend. The frontend service has its own SPA fallback to `/index.html`.
+
+The root `package.json` has a `prepare` script that builds `@office/engine` after the workspace dependencies are installed. This ensures its `dist/` entrypoint exists when the Express service bundles the server.
 
 ### Vercel project settings
 
-1. Use the existing Vercel project connected to `NalNar/GameShowProject`.
-2. Set **Root Directory** to the repository root (`./` or blank), not `server/` or `client/`.
-3. Set **Framework Preset** to **Services**. Vercel only uses the `services` block when the Services framework is selected.
-4. Do not create a separate Vercel project rooted at `server/`. Both frontend and backend are services inside the same project.
-5. Add the following environment variables in Vercel → Project → Settings → Environment Variables for Production (and Preview if you use preview deployments):
-   - `MONGODB_URI`: your MongoDB Atlas connection string.
-   - `JWT_SECRET`: a random secret of at least 32 characters.
+1. Use the Git repository `NalNar/GameShowProject`.
+2. Set the Vercel project's **Root Directory** to the repository root (`./` or blank). Do not set it to `server/` or `client/`.
+3. Set **Framework Preset** to **Services** in the Vercel project settings. Services is in Beta and requires both this setting and the root `vercel.json` `services` block.
+4. Do not enter the old Render build/start commands. The Services configuration defines each service and the root workspace install prepares the shared engine.
+5. Add these environment variables to the Vercel project for Production and Preview:
+   - `MONGODB_URI`: MongoDB Atlas connection string.
+   - `JWT_SECRET`: random secret of at least 32 characters.
    - `NODE_ENV`: `production`.
-   - `CLIENT_ORIGIN`: optional comma-separated explicitly trusted origins. Same-origin requests are allowed automatically, so it can be left unset for this one-domain deployment.
-6. `VITE_API_URL` is not needed. The frontend calls relative `/api/*` endpoints on the shared Vercel domain.
-7. Deploy the `main` branch after merging the Vercel Services configuration. Test `/health`, then `/health/db`, then create a guest career and reload it.
+   - `CLIENT_ORIGIN`: optional comma-separated trusted external origins. Same-origin frontend requests are allowed without this variable.
+6. `VITE_API_URL` is not required. The frontend calls relative `/api/*` paths on the shared Vercel domain.
+7. Deploy after merging the Vercel Services configuration. Test `/health`, then `/health/db`, then start a guest career and reload it.
 
 ### Serverless backend
 
-`server/src/index.ts` exports the Express app instead of opening a permanent listener. MongoDB connects lazily on the first API/database-health request and the Mongoose connection is reused across warm function invocations. `server/src/dev.ts` remains the local development entrypoint and starts a local listener after connecting to the database.
+`server/src/index.ts` exports the Express app rather than opening a permanent listener. MongoDB connects lazily on the first API/database-health request and the Mongoose connection is reused across warm serverless invocations. `server/src/dev.ts` remains the local development entrypoint.
 
-MongoDB Atlas remains the persistent database; Vercel hosts the frontend and backend, not the database itself.
+MongoDB Atlas remains the persistent database; Vercel Services host the frontend and backend, not the database itself.
 
 
 ## Scope still to complete before calling this production-ready

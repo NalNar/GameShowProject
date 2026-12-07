@@ -27,6 +27,13 @@ app.use(helmet());
 app.use(cors({ origin: allowedClientOrigins.length ? allowedClientOrigins : false, credentials: true }));
 app.use(cookieParser());
 
+// Game API responses must always come from MongoDB and must not be cached by
+// browsers or intermediate caches (including the app's service worker).
+app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+  next();
+});
+
 // Same-origin browser requests are allowed automatically. Optional CLIENT_ORIGIN entries
 // permit explicitly approved external clients without opening the API to every origin.
 app.use((req: Request, res: Response, next: NextFunction) => {

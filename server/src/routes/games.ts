@@ -40,7 +40,7 @@ gamesRouter.get('/:id', async (req, res, next) => {
   try {
     if (!idParam.safeParse(req.params.id).success) return res.status(400).json({ error: 'Invalid save ID.' });
     const save = await owned(req.params.id, ownerScope(req));
-    if (!save) return res.status(404).json({ error: 'Game save not found.' });
+    if (!save) return res.status(404).json({ error: 'Game save not found in this browser. Saves are tied to the browser or account that created them.', code: 'SAVE_NOT_FOUND' });
     const state = GameStateSchema.parse(save.state);
     res.json({ game: { ...save.toObject(), state } });
   } catch (e) { next(e); }

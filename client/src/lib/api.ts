@@ -1,4 +1,9 @@
 import type { Character, EventDef, GameSave } from './types';
+export class ApiError extends Error {
+  constructor(message: string, public code?: string) {
+    super(message);
+  }
+}
 const API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 export async function api<T>(path:string, init:RequestInit = {}):Promise<T>{
   const headers = new Headers(init.headers); headers.set('Content-Type','application/json');
@@ -7,7 +12,7 @@ export async function api<T>(path:string, init:RequestInit = {}):Promise<T>{
   catch { throw new Error('Cannot reach the Office Life API. Start the backend and MongoDB, then reload this page.'); }
   if(response.status===204) return undefined as T;
   const data=await response.json().catch(()=>({error:'Unexpected server response.'}));
-  if(!response.ok) throw new Error(data.error || 'Request failed.');
+  if(!response.ok) throw new ApiError(data.error || 'Request failed.', data.code);
   return data as T;
 }
 export const gameApi={meta:()=>api<{characters:Character[];events:EventDef[];categories:Record<string,string>}>('/api/games/meta'),list:()=>api<{games:GameSave[]}>('/api/games'),get:(id:string)=>api<{game:GameSave}>(`/api/games/${id}`),create:(characterId:string)=>api<{game:GameSave}>('/api/games',{method:'POST',body:JSON.stringify({characterId})}),choose:(id:string,choiceIndex:number)=>api<{game:GameSave;outcome:GameSave['state']['out'];emitted:unknown[]}>(`/api/games/${id}/choice`,{method:'POST',body:JSON.stringify({choiceIndex})}),advance:(id:string)=>api<{game:GameSave;emitted:unknown[]}>(`/api/games/${id}/advance`,{method:'POST'}),resign:(id:string)=>api<{game:GameSave}>(`/api/games/${id}/resign`,{method:'POST'}),

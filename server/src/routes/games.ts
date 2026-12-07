@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { CHARACTERS, EVENTS, CATEGORY_LABELS, GameStateSchema, advanceWeek, chooseOption, defaultContent, findEvent, newGame, resign, interact, transferSavings, withdrawSavings, payDebt, takeLoan, purchase, companyAnalytics } from '@office/engine';
 import { GameSave } from '../models/GameSave.js';
@@ -13,7 +13,17 @@ const ownerScope = (req: Request) => {
   if (req.guestId) return { guestId: req.guestId };
   throw new Error('Game request is missing its owner identity.');
 };
-const owned = (id: string, owner: ReturnType<typeof ownerScope>) => GameSave.findOne({ _id: id, ...owner, archived: false });
+const shareTokenFor = (req: Request) => {
+  const token = req.header('x-game-share-token');
+  return token?.length === 43 ? token : undefined;
+};
+const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
+const owned = async (id: string, owner: ReturnType<typeof ownerScope>, shareToken?: string) => {
+  const save = await GameSave.findOne({ _id: id, ...owner, archived: false });
+  if (save || !shareToken) return save;
+  return GameSave.findOne({ _id: id, shareTokenHash: tokenHash(shareToken), archived: false });
+};
+const findAccessible = (id: string, req: Request) => owned(id, ownerScope(req), shareTokenFor(req));
 const idParam = z.string().regex(/^[a-f0-9]{24}$/i);
 
 // Static content is safe to expose; mutable game state always comes from the engine on the server.
@@ -39,10 +49,22 @@ gamesRouter.post('/', async (req, res, next) => {
 gamesRouter.get('/:id', async (req, res, next) => {
   try {
     if (!idParam.safeParse(req.params.id).success) return res.status(400).json({ error: 'Invalid save ID.' });
-    const save = await owned(req.params.id, ownerScope(req));
-    if (!save) return res.status(404).json({ error: 'Game save not found in this browser. Saves are tied to the browser or account that created them.', code: 'SAVE_NOT_FOUND' });
+    const save = await findAccessible(req.params.id, req);
+    if (!save) return res.status(404).json({ error: 'Game save not found or share link is invalid.', code: 'SAVE_NOT_FOUND' });
     const state = GameStateSchema.parse(save.state);
     res.json({ game: { ...save.toObject(), state } });
+  } catch (e) { next(e); }
+});
+
+gamesRouter.post('/:id/share', async (req, res, next) => {
+  try {
+    if (!idParam.safeParse(req.params.id).success) return res.status(400).json({ error: 'Invalid save ID.' });
+    const save = await owned(req.params.id, ownerScope(req));
+    if (!save) return res.status(404).json({ error: 'Game save not found.' });
+    const token = randomBytes(32).toString('base64url');
+    save.shareTokenHash = tokenHash(token);
+    await save.save();
+    res.json({ token });
   } catch (e) { next(e); }
 });
 
@@ -50,7 +72,7 @@ gamesRouter.post('/:id/choice', async (req, res, next) => {
   try {
     if (!idParam.safeParse(req.params.id).success) return res.status(400).json({ error: 'Invalid save ID.' });
     const { choiceIndex } = z.object({ choiceIndex: z.number().int().min(0).max(20) }).parse(req.body);
-    const save = await owned(req.params.id, ownerScope(req));
+    const save = await findAccessible(req.params.id, req);
     if (!save) return res.status(404).json({ error: 'Game save not found.' });
     const before = GameStateSchema.parse(save.state);
     const event = before.ev ? findEvent(defaultContent, before.ev.id) : undefined;
@@ -66,7 +88,7 @@ gamesRouter.post('/:id/choice', async (req, res, next) => {
 gamesRouter.post('/:id/advance', async (req, res, next) => {
   try {
     if (!idParam.safeParse(req.params.id).success) return res.status(400).json({ error: 'Invalid save ID.' });
-    const save = await owned(req.params.id, ownerScope(req));
+    const save = await findAccessible(req.params.id, req);
     if (!save) return res.status(404).json({ error: 'Game save not found.' });
     const result = advanceWeek(GameStateSchema.parse(save.state), defaultContent);
     save.state = result.state; save.emitted = [...(save.emitted || []), ...result.emitted];
@@ -92,7 +114,7 @@ gamesRouter.post('/:id/resign', async (req, res, next) => {
 const mutateState = async (req:any,res:any,next:any,fn:(state:any,emit:any[])=>any) => {
   try {
     if (!idParam.safeParse(req.params.id).success) return res.status(400).json({error:'Invalid save ID.'});
-    const save=await owned(req.params.id,ownerScope(req)); if(!save) return res.status(404).json({error:'Game save not found.'});
+    const save=await findAccessible(req.params.id,req); if(!save) return res.status(404).json({error:'Game save not found.'});
     const state=GameStateSchema.parse(save.state), emitted:any[]=[];
     const result=fn(state,emitted);
     save.state=state; save.emitted=[...(save.emitted||[]),...emitted];
@@ -115,7 +137,7 @@ gamesRouter.post('/:id/finance', (req,res,next)=> {
   return mutateState(req,res,next,(s,e)=>{if(body.action==='save')transferSavings(s,body.amount,e);else if(body.action==='withdraw')withdrawSavings(s,body.amount,e);else if(body.action==='payDebt')payDebt(s,body.amount,e);else if(body.action==='loan')takeLoan(s,body.amount,e);else purchase(s,body.item,body.cost,e);return 'Financial action completed.';});
 });
 gamesRouter.get('/:id/analytics',async(req,res,next)=>{
-  try {if(!idParam.safeParse(req.params.id).success)return res.status(400).json({error:'Invalid save ID.'});const save=await owned(req.params.id,ownerScope(req));if(!save)return res.status(404).json({error:'Game save not found.'});res.json({analytics:companyAnalytics(GameStateSchema.parse(save.state))});}catch(e){next(e);}
+  try {if(!idParam.safeParse(req.params.id).success)return res.status(400).json({error:'Invalid save ID.'});const save=await findAccessible(req.params.id,req);if(!save)return res.status(404).json({error:'Game save not found.'});res.json({analytics:companyAnalytics(GameStateSchema.parse(save.state))});}catch(e){next(e);}
 });
 
 gamesRouter.delete('/:id', async (req, res, next) => {

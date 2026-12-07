@@ -97,7 +97,8 @@ MongoDB Atlas remains the persistent database; Vercel Services host the frontend
 ## Important implementation notes
 
 - The game engine is authoritative: clients submit a choice index or request a week advance; the API validates and executes the action through `@office/engine` before saving.
-- Save ownership is checked on every game route. Without an account, saves are scoped to a signed, HttpOnly guest cookie in that browser.
+- Saves are private to their creating browser/account by default. Owners can create a share link from game Settings; anyone with that unguessable link can view and play the save, but cannot resign or delete it. Creating a replacement link invalidates the previous one.
+- Share links are bearer links: anyone who receives the link can access the save. Share tokens are stored as hashes and are sent to the API in a request header.
 - Existing account sessions can still access their account-owned saves, but registration and sign-in are not required to play.
 - The expanded social, finance, and branch-indicator systems are available in this build; multi-company operations and full management-level simulation remain future work.
 

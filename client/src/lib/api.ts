@@ -4,7 +4,7 @@ export class ApiError extends Error {
     super(message);
   }
 }
-const API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API = import.meta.env.DEV ? (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') : '';
 export async function api<T>(path:string, init:RequestInit = {}):Promise<T>{
   const headers = new Headers(init.headers); headers.set('Content-Type','application/json');
   const shareToken = new URLSearchParams(window.location.search).get('share');
